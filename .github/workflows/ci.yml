@@ -17,10 +17,19 @@ permissions:
   contents: read
 
 jobs:
-  # Runs on BoxD runners (shyftai/hq scaler). Rollback: revert this commit.
+  route:
+    # Kept only so the required check `route runner` still exists (merge.mjs reads required checks
+    # from the base workflow). It routes nothing: each job picks its pool from vars.LISBON_POOL.
+    name: route runner
+    runs-on: ${{ (vars.LISBON_POOL == 'github' || (github.event.pull_request.head.repo.full_name != '' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-24.04' || fromJSON('["self-hosted","linux","x64","lisbon"]') }}
+    timeout-minutes: 2
+    steps:
+      - run: echo "runner pool is chosen per job from vars.LISBON_POOL"
+
+  # Runs on the pool the route job picks (Lisbon, else the fallback). Rollback: revert this commit.
   test:
     name: build + test (node ${{ matrix.node }})
-    runs-on: [self-hosted, linux, boxd]
+    runs-on: ${{ (vars.LISBON_POOL == 'github' || (github.event.pull_request.head.repo.full_name != '' && github.event.pull_request.head.repo.full_name != github.repository)) && 'ubuntu-24.04' || fromJSON('["self-hosted","linux","x64","lisbon"]') }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
